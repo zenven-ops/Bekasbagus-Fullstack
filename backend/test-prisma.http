@@ -1,0 +1,76 @@
+### 1A. POST Tambah Barang 1 (Elektronik) new
+POST http://localhost:3000/products
+Content-Type: application/json
+
+{
+  "nama": "Lensa Kamera Canon 50mm",
+  "kategori": "Elektronik",
+  "harga": 1500000,
+  "kondisi": "Mulus (Like New)",
+  "lokasi": "Jakarta Selatan",
+  "bisaCod": true,
+  "gambar": "https://megakamera.com/wp-content/uploads/2021/05/Canon-EF-50mm-f18-STM-Lens-1.jpg"
+}
+
+### 1B. POST Tambah Barang 2 (Furnitur)new
+POST http://localhost:3000/products
+Content-Type: application/json
+
+{
+  "nama": "Cangkir Keramik Estetik",
+  "kategori": "Furnitur",
+  "harga": 45000,
+  "kondisi": "Bekas Baik",
+  "lokasi": "Bandung",
+  "bisaCod": true,
+  "gambar": "https://images.unsplash.com/photo-1517256064527-09c73fc73e38?auto=format&fit=crop&w=500&q=80"
+}
+
+### 1C. POST Tambah Barang 3 (Furnitur) new
+POST http://localhost:3000/products
+Content-Type: application/json
+
+{
+  "nama": "Kursi Kerja Minimalis",
+  "kategori": "Furnitur",
+  "harga": 350000,
+  "kondisi": "Mulus (Like New)",
+  "lokasi": "Surabaya",
+  "bisaCod": true,
+  "gambar": "https://pirahome.com/assets/upload/product/medium/ab4a2a1b8f640f2ae53ff345f5d880113.jpg.webp"
+}
+
+### 1D. POST Tambah Barang 4 (Fashion - untuk uji PATCH & DELETE) new
+POST http://localhost:3000/products
+Content-Type: application/json
+
+{
+  "nama": "Jaket Denim Vintage",
+  "kategori": "Fashion",
+  "harga": 175000,
+  "kondisi": "Mulus (Like New)",
+  "lokasi": "Purwokerto",
+  "bisaCod": true,
+  "gambar": "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?w=600"
+}
+
+### 2. GET Semua Barang dari PostgreSQL new
+GET http://localhost:3000/products
+
+### 3A. GET Filter Kategori (Query Lanjutan: where) new
+GET http://localhost:3000/products?kategori=Furnitur
+
+### 3B. GET Statistik Katalog (Query Lanjutan: count & groupBy) new
+GET http://localhost:3000/products/stats
+
+### 4. PATCH Ubah Data Barang ID 4 new
+PATCH http://localhost:3000/products/4
+Content-Type: application/json
+
+{
+  "harga": 150000,
+  "kondisi": "Bekas Baik"
+}
+
+### 5. DELETE Hapus Barang ID 4 new
+DELETE http://localhost:3000/products/4

@@ -4,134 +4,146 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
-import { Product } from './entities/product.entity';
 
 @Injectable()
 export class ProductsService {
-  private products: Product[] = [
-    {
-      id: 1,
-      nama: 'Lensa Kamera Canon 50mm',
-      kategori: 'Elektronik',
-      harga: 1500000,
-      kondisi: 'Mulus (Like New)',
-      lokasi: 'Jakarta Selatan',
-      bisaCod: true,
-      gambar:
-        'https://images.unsplash.com/photo-1617005082133-548c4dd27f35?w=600',
-    },
-    {
-      id: 2,
-      nama: 'Cangkir Keramik Estetik',
-      kategori: 'Furnitur',
-      harga: 45000,
-      kondisi: 'Bekas Baik',
-      lokasi: 'Bandung',
-      bisaCod: true,
-      gambar:
-        'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?w=600',
-    },
-    {
-      id: 3,
-      nama: 'Kursi Kerja Minimalis',
-      kategori: 'Furnitur',
-      harga: 350000,
-      kondisi: 'Mulus (Like New)',
-      lokasi: 'Surabaya',
-      bisaCod: true,
-      gambar:
-        'https://images.unsplash.com/photo-1580480055273-228ff5388ef8?w=600',
-    },
-    {
-      id: 4,
-      nama: 'Mesin Tik Antik',
-      kategori: 'Hobi & Koleksi',
-      harga: 850000,
-      kondisi: 'Terawat',
-      lokasi: 'Yogyakarta',
-      bisaCod: true,
-      gambar:
-        'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600',
-    },
-  ];
+  constructor(private readonly prisma: PrismaService) {}
 
-  private nextId = 5;
+  async create(createProductDto: CreateProductDto) {
+    const namaBersih = createProductDto.nama.trim();
+    const lokasiBersih = createProductDto.lokasi.trim();
 
-  create(createProductDto: CreateProductDto): Product {
-    const isDuplicate = this.products.some(
-      (item) =>
-        item.nama.toLowerCase() === createProductDto.nama.toLowerCase() &&
-        item.lokasi.toLowerCase() === createProductDto.lokasi.toLowerCase(),
-    );
-    if (isDuplicate) {
-      throw new ConflictException(
-        `Barang "${createProductDto.nama}" di lokasi ${createProductDto.lokasi} sudah terpasang di katalog.`,
-      );
-    }
-
-    const lokasiLower = createProductDto.lokasi.trim().toLowerCase();
-    if (
-      createProductDto.bisaCod &&
-      (lokasiLower === 'bebas' || lokasiLower === 'dimana saja')
-    ) {
+    if (lokasiBersih.length < 3) {
       throw new BadRequestException(
-        'Lokasi COD tidak boleh diisi "bebas" atau "dimana saja". Tentukan titik temu publik yang jelas demi keamanan.',
+        'Lokasi titik temu COD harus jelas (minimal 3 karakter).',
       );
     }
 
-    const newProduct: Product = {
-      id: this.nextId++,
-      ...createProductDto,
-      gambar:
-        createProductDto.gambar ||
-        'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600',
-    };
+    // Cek duplikasi iklan berdasarkan nama & lokasi di database (case-insensitive)
+    const duplikat = await this.prisma.product.findFirst({
+      where: {
+        nama: { equals: namaBersih, mode: 'insensitive' },
+        lokasi: { equals: lokasiBersih, mode: 'insensitive' },
+      },
+    });
 
-    this.products.push(newProduct);
-    return newProduct;
+    if (duplikat) {
+      throw new ConflictException(
+        `Barang "${namaBersih}" di lokasi "${lokasiBersih}" sudah terpasang di katalog.`,
+      );
+    }
+
+    return this.prisma.product.create({
+      data: {
+        nama: namaBersih,
+        kategori: createProductDto.kategori,
+        harga: createProductDto.harga,
+        kondisi: createProductDto.kondisi,
+        lokasi: lokasiBersih,
+        bisaCod: createProductDto.bisaCod ?? true,
+        gambar:
+          createProductDto.gambar?.trim() ||
+          'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=500&q=80',
+      },
+    });
   }
 
-  findAll(): Product[] {
-    return this.products;
+  async findAll(kategori?: string) {
+    return this.prisma.product.findMany({
+      where: kategori
+        ? { kategori: { equals: kategori, mode: 'insensitive' } }
+        : undefined,
+      orderBy: { id: 'asc' },
+    });
   }
 
-  findOne(id: number): Product {
-    const product = this.products.find((item) => item.id === id);
+  async findOne(id: number) {
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+    });
+
     if (!product) {
       throw new NotFoundException(`Barang dengan ID ${id} tidak ditemukan.`);
     }
+
     return product;
   }
 
-  update(id: number, updateProductDto: UpdateProductDto): Product {
-    const index = this.products.findIndex((item) => item.id === id);
-    if (index === -1) {
-      throw new NotFoundException(
-        `Gagal memperbarui: barang dengan ID ${id} tidak ditemukan.`,
+  async update(id: number, updateProductDto: UpdateProductDto) {
+    // Pastikan data dengan ID tersebut ada terlebih dahulu (melempar 404 jika tidak ada)
+    await this.findOne(id);
+
+    if (
+      updateProductDto.lokasi !== undefined &&
+      updateProductDto.lokasi.trim().length < 3
+    ) {
+      throw new BadRequestException(
+        'Lokasi titik temu COD harus jelas (minimal 3 karakter).',
       );
     }
 
-    this.products[index] = {
-      ...this.products[index],
-      ...updateProductDto,
-    };
-    return this.products[index];
+    return this.prisma.product.update({
+      where: { id },
+      data: {
+        ...(updateProductDto.nama !== undefined && {
+          nama: updateProductDto.nama.trim(),
+        }),
+        ...(updateProductDto.kategori !== undefined && {
+          kategori: updateProductDto.kategori,
+        }),
+        ...(updateProductDto.harga !== undefined && {
+          harga: updateProductDto.harga,
+        }),
+        ...(updateProductDto.kondisi !== undefined && {
+          kondisi: updateProductDto.kondisi,
+        }),
+        ...(updateProductDto.lokasi !== undefined && {
+          lokasi: updateProductDto.lokasi.trim(),
+        }),
+        ...(updateProductDto.bisaCod !== undefined && {
+          bisaCod: updateProductDto.bisaCod,
+        }),
+        ...(updateProductDto.gambar !== undefined && {
+          gambar: updateProductDto.gambar.trim(),
+        }),
+      },
+    });
   }
 
-  remove(id: number) {
-    const index = this.products.findIndex((item) => item.id === id);
-    if (index === -1) {
-      throw new NotFoundException(
-        `Gagal menghapus: barang dengan ID ${id} tidak ditemukan.`,
-      );
-    }
+  async remove(id: number) {
+    const product = await this.findOne(id);
 
-    const deletedProduct = this.products.splice(index, 1)[0];
+    await this.prisma.product.delete({
+      where: { id },
+    });
+
     return {
-      message: `Barang "${deletedProduct.nama}" berhasil dihapus`,
-      data: deletedProduct,
+      message: `Barang "${product.nama}" berhasil dihapus`,
+      deletedId: id,
+    };
+  }
+
+  // Query Lanjutan (Nilai Tambah): Statistik & Filter Count
+  async getStats() {
+    const [totalBarang, totalBisaCod, perKategori] = await Promise.all([
+      this.prisma.product.count(),
+      this.prisma.product.count({ where: { bisaCod: true } }),
+      this.prisma.product.groupBy({
+        by: ['kategori'],
+        _count: { id: true },
+      }),
+    ]);
+
+    return {
+      totalBarang,
+      totalBisaCod,
+      ringkasanKategori: perKategori.map((item) => ({
+        kategori: item.kategori,
+        jumlah: item._count.id,
+      })),
     };
   }
 }
