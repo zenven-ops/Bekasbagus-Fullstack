@@ -1,10 +1,16 @@
 import ProductCard from './ProductCard';
 
-export default function ProductList({ products, onEdit, onDelete }) {
+export default function ProductList({
+  products,
+  isManageMode = false,
+  onViewDetail,
+  onEdit,
+  onDelete,
+}) {
   if (products.length === 0) {
     return (
       <div className="text-center py-12 text-graytxt border border-dashed border-bdr rounded-lg">
-        Belum ada barang bekas yang dipasang di katalog.
+        Tidak ada barang bekas yang sesuai dengan filter saat ini.
       </div>
     );
   }
@@ -15,6 +21,8 @@ export default function ProductList({ products, onEdit, onDelete }) {
         <ProductCard
           key={product.id}
           product={product}
+          isManageMode={isManageMode}
+          onViewDetail={onViewDetail}
           onEdit={onEdit}
           onDelete={onDelete}
         />
