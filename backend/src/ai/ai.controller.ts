@@ -7,9 +7,9 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { AiService, PriceAdvisorResult } from './ai.service';
-import { PriceAdvisorDto } from './dto/price-advisor.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { AiService, PriceAdvisorResult } from './ai.service.js';
+import { PriceAdvisorDto } from './dto/price-advisor.dto.js';
 
 @Controller('ai')
 export class AiController {

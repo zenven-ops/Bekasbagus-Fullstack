@@ -4,7 +4,7 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { PriceAdvisorDto } from './dto/price-advisor.dto';
+import { PriceAdvisorDto } from './dto/price-advisor.dto.js';
 
 export type StatusHarga = 'Murah' | 'Wajar' | 'Tinggi' | 'Belum Diisi';
 
