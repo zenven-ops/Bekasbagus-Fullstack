@@ -1,4 +1,8 @@
-const AI_API_URL = 'http://localhost:3000/ai/price-advisor';
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') ||
+  'http://localhost:3000';
+
+const AI_API_URL = `${API_BASE_URL}/ai/price-advisor`;
 
 function getAuthHeaders() {
   const token = localStorage.getItem('bekasbagus_token');

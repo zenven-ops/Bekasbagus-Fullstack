@@ -1,5 +1,9 @@
 import { useState } from 'react';
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') ||
+  'http://localhost:3000';
+
 export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   const [isLoginMode, setIsLoginMode] = useState(true);
   const [nama, setNama] = useState('');
@@ -31,8 +35,8 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
     setSuccessMsg('');
 
     const endpoint = isLoginMode
-      ? 'http://localhost:3000/auth/login'
-      : 'http://localhost:3000/auth/register';
+      ? `${API_BASE_URL}/auth/login`
+      : `${API_BASE_URL}/auth/register`;
 
     const payload = isLoginMode
       ? { email, password }
